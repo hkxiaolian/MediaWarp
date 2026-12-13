@@ -98,8 +98,40 @@ jobs:
             echo "::endgroup::"
           done
 
+  changes:
+    name: Detect dependency changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      # filter step 被跳过时（非 push / pull_request 事件）输出为空，一律当全量
+      deps: ${{ steps.filter.outputs.deps || 'true' }}
+    steps:
+      - name: Checkout
+        if: github.event_name == 'push' # push 需要 checkout 才能与推送前的提交对比
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # 需要包含推送前的提交
+          persist-credentials: false
+
+      - name: Detect changed paths
+        id: filter
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          base: ${{ github.ref }}
+          filters: |
+            deps:
+              - "**/go.mod"
+              - "**/go.sum"
+              - ".github/workflows/ci.yaml"
+
   govulncheck:
     name: Scan Go dependencies for vulnerabilities
+    needs: changes
+    # 仅在 go.mod / go.sum 变更时运行
+    if: needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
