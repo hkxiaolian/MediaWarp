@@ -1,6 +1,8 @@
 package router
 
 import (
+	"slices"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -28,8 +30,8 @@ func (mc *MiddlewareChain) Add(middleware MiddlewareFunc) *MiddlewareChain {
 func (mc *MiddlewareChain) Execute(handler gin.HandlerFunc) gin.HandlerFunc {
 	// 从最后一个中间件开始，向前包装
 	result := handler
-	for i := len(mc.middlewares) - 1; i >= 0; i-- {
-		result = mc.middlewares[i](result)
+	for _, middleware := range slices.Backward(mc.middlewares) {
+		result = middleware(result)
 	}
 	return result
 }

@@ -399,7 +399,7 @@ func TestIsSrt(t *testing.T) {
 }
 
 func BenchmarkIsSrt(b *testing.B) {
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		for _, testCase := range testCases {
 			utils.IsSRT([]byte(testCase.Text))
 		}

@@ -104,7 +104,7 @@ func BenchmarkStringBuilder(b *testing.B) {
 func BenchmarkMethod1(b *testing.B) {
 	header := "Header"
 	style := []string{"Style1", "Style2"}
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		var buf bytes.Buffer
 		buf.WriteString(header + "\n")
 		buf.WriteString(strings.Join(style, "\n") + "\n\n")
@@ -122,7 +122,7 @@ func BenchmarkMethod2(b *testing.B) {
 	header := "Header"
 	style := []string{"Style1", "Style2"}
 	newLine := []byte{'\n'}
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		var buf bytes.Buffer
 		buf.WriteString(header)
 		buf.Write(newLine)
