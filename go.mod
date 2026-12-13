@@ -2,7 +2,7 @@ module github.com/AkimioJR/MediaWarp
 
 go 1.26.1
 
-toolchain go1.26.6
+toolchain go1.27.5
 
 require (
 	github.com/allegro/bigcache/v3 v3.2.0
