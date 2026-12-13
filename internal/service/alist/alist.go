@@ -3,6 +3,7 @@ package alist
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -125,6 +126,9 @@ func (client *Client) getToken() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if loginData.Token == "" {
+		return "", errors.New("登录失败：响应中没有令牌，请检查用户名和密码")
+	}
 
 	client.token.mutex.Lock()
 	defer client.token.mutex.Unlock()
@@ -134,7 +138,38 @@ func (client *Client) getToken() (string, error) {
 	return loginData.Token, nil
 }
 
+// dropToken 丢弃缓存的令牌，下次取用时重新登录。
+func (client *Client) dropToken() {
+	client.token.mutex.Lock()
+	defer client.token.mutex.Unlock()
+	client.token.value = ""
+	client.token.expireAt = time.Time{}
+}
+
+// hasCredentials 报告客户端是否配置了登录凭据。
+func (client *Client) hasCredentials() bool {
+	return client.username != "" || client.password != ""
+}
+
+// doRequest 发送请求；令牌被服务端拒绝时，重新登录后重试一次。
 func doRequest[T any](client *Client, r Request) (*T, error) {
+	data, err := doRequestOnce[T](client, r)
+	if !errors.Is(err, ExpiredTokenError) || !r.NeedAuth() {
+		return data, err
+	}
+	if !client.hasCredentials() {
+		return nil, fmt.Errorf("令牌已失效，且未配置用户名和密码，无法自动重新登录，请更新配置中的 token：%w", err)
+	}
+
+	client.dropToken()
+	if data, err = doRequestOnce[T](client, r); errors.Is(err, ExpiredTokenError) {
+		return nil, fmt.Errorf("重新登录后令牌仍被拒绝：%w", err)
+	}
+	return data, err
+}
+
+// doRequestOnce 发送一次请求。
+func doRequestOnce[T any](client *Client, r Request) (*T, error) {
 	var resp AlistResponse[T]
 	cacheKey := r.GetCacheKey()
 	if cacheKey != "" && client.cache != nil {
@@ -173,7 +208,7 @@ func doRequest[T any](client *Client, r Request) (*T, error) {
 	}
 
 	if resp.Code != http.StatusOK {
-		return nil, fmt.Errorf("请求失败, HTTP 状态码: %d, 响应状态码: %d, 响应信息: %s", res.StatusCode, resp.Code, resp.Message)
+		return nil, &APIError{HTTPStatus: res.StatusCode, Code: ErrorCode(resp.Code), Message: resp.Message}
 	}
 
 	if cacheKey != "" && client.cache != nil {
