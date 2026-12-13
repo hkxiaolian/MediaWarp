@@ -97,8 +97,9 @@ func getRegexpRouterHandler() gin.HandlerFunc {
 		Add(DisableCompression)
 
 	return func(ctx *gin.Context) {
+		requestPath := cleanRequestPath(ctx.Request.URL.Path) // 规范化路径，兼容 Emby for Kodi 等客户端产生的 //emby/... 双斜杠路径
 		for _, rule := range mediaServerHandler.GetRegexpRouteRules() {
-			if rule.Regexp.MatchString(ctx.Request.URL.Path) { // 不带查询参数的字符串：/emby/Items/54/Images/Primary
+			if rule.Regexp.MatchString(requestPath) { // 不带查询参数的字符串：/emby/Items/54/Images/Primary
 				logging.AccessDebugf(ctx, "匹配成功正则表达式: %s", rule.Regexp.String())
 
 				middlewareChain.Execute(rule.Handler)(ctx)
