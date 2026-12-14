@@ -1,7 +1,6 @@
 package alist
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,10 +10,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/AkimioJR/MediaWarp/internal/cache"
 	"github.com/AkimioJR/MediaWarp/internal/config"
 	"github.com/AkimioJR/MediaWarp/utils"
-
-	"github.com/allegro/bigcache/v3"
 )
 
 type alistToken struct {
@@ -31,7 +29,7 @@ type Client struct {
 
 	token  alistToken
 	client *http.Client
-	cache  *bigcache.BigCache
+	cache  *cache.Cache
 }
 
 // 获得Client实例
@@ -57,10 +55,10 @@ func New(addr string, username string, password string, token *string) (*Client,
 		}
 	}
 
-	if config.Cache.Enable && config.Cache.AlistAPITTL > 0 {
-		cache, err := bigcache.New(context.Background(), bigcache.DefaultConfig(config.Cache.AlistAPITTL))
+	if config.Cache.Enable && config.Cache.AlistAPI.TTL > 0 {
+		apiCache, err := cache.New(config.Cache.AlistAPI.TTL, config.Cache.AlistAPI.Size)
 		if err == nil {
-			client.cache = cache
+			client.cache = apiCache
 		} else {
 			return nil, fmt.Errorf("创建 Alist API 缓存失败: %w", err)
 		}
@@ -212,8 +210,7 @@ func doRequestOnce[T any](client *Client, r Request) (*T, error) {
 	}
 
 	if cacheKey != "" && client.cache != nil {
-		err = client.cache.Set(cacheKey, data)
-		if err != nil {
+		if _, err = client.cache.Set(cacheKey, data); err != nil {
 			return nil, fmt.Errorf("缓存响应体失败: %w", err)
 		}
 	}

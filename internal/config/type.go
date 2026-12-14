@@ -35,13 +35,19 @@ type BaseLoggerSetting struct {
 	File    bool `yaml:"file"`    // 是否将日志输出到文件中
 }
 
+// 单项缓存的设置
+type CacheItemSetting struct {
+	TTL  time.Duration `yaml:"ttl"`  // 有效期，仅当值大于 0 时生效，否则表示禁用该项缓存
+	Size int           `yaml:"size"` // 容量上限，单位 MB，为 0 时使用默认值 64
+}
+
 // 缓存设置
 type CacheSetting struct {
-	Enable      bool          `yaml:"enable"`
-	HTTPStrmTTL time.Duration `yaml:"http_strm_ttl"`
-	AlistAPITTL time.Duration `yaml:"alist_api_ttl"`
-	ImageTTL    time.Duration `yaml:"image_ttl"`
-	SubtitleTTL time.Duration `yaml:"subtitle_ttl"`
+	Enable   bool             `yaml:"enable"`
+	HTTPStrm CacheItemSetting `yaml:"http_strm"` // HTTPStrm 重定向缓存
+	AlistAPI CacheItemSetting `yaml:"alist_api"` // Alist API 缓存
+	Image    CacheItemSetting `yaml:"image"`     // 图片缓存
+	Subtitle CacheItemSetting `yaml:"subtitle"`  // 字幕缓存
 }
 
 // Web前端自定义设置

@@ -7,9 +7,9 @@ import (
 	"net/url"
 	"sort"
 
+	"github.com/AkimioJR/MediaWarp/internal/cache"
 	"github.com/AkimioJR/MediaWarp/internal/logging"
 
-	"github.com/allegro/bigcache/v3"
 	"github.com/gin-gonic/gin"
 )
 
@@ -140,7 +140,7 @@ func getCacheKey(ctx *gin.Context) string {
 	return path + query.Encode() // + headerStr
 }
 
-func getCacheBaseFunc(cachePool *bigcache.BigCache, cacheName string, reg string) gin.HandlerFunc {
+func getCacheBaseFunc(cachePool *cache.Cache, cacheName string, reg string) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		cacheKey := getCacheKey(ctx)
 		logging.AccessDebugf(ctx, "命中 %s 缓存正则表达式: %s, CacheKey: %s", cacheName, reg, cacheKey)
@@ -172,10 +172,10 @@ func getCacheBaseFunc(cachePool *bigcache.BigCache, cacheName string, reg string
 			}
 
 			if cacheByte, err := cacheData.Json(); err == nil {
-				err = cachePool.Set(cacheKey, cacheByte)
+				stored, err := cachePool.Set(cacheKey, cacheByte)
 				if err != nil {
 					logging.AccessWarningf(ctx, "写入 %s 缓存失败: %v", cacheName, err)
-				} else {
+				} else if stored {
 					logging.AccessDebugf(ctx, "写入 %s 缓存成功", cacheName)
 				}
 			}

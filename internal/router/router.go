@@ -53,28 +53,28 @@ func InitRouter() *gin.Engine {
 	if config.Cache.Enable {
 		mediaServerHandler := handler.GetMediaServer()
 		{
-			if config.Cache.ImageTTL > 0 {
+			if config.Cache.Image.TTL > 0 {
 				if mediaServerHandler.GetImageCacheRegexp() != nil {
-					logging.Infof("图片缓存中间件已启用, TTL: %s", config.Cache.ImageTTL.String())
-					handlers = append(handlers, middleware.ImageCache(config.Cache.ImageTTL, mediaServerHandler.GetImageCacheRegexp()))
+					logging.Infof("图片缓存中间件已启用, TTL: %s", config.Cache.Image.TTL.String())
+					handlers = append(handlers, middleware.ImageCache(config.Cache.Image.TTL, config.Cache.Image.Size, mediaServerHandler.GetImageCacheRegexp()))
 				} else {
 					logging.Warningf("媒体服务器 %s 不支持图片缓存, 未添加图片缓存中间件", config.MediaServer.Type.String())
 				}
 			} else {
-				logging.Infof("图片缓存中间件未启用, TTL: %s", config.Cache.ImageTTL.String())
+				logging.Infof("图片缓存中间件未启用, TTL: %s", config.Cache.Image.TTL.String())
 			}
 		}
 
 		{
-			if config.Cache.SubtitleTTL > 0 {
+			if config.Cache.Subtitle.TTL > 0 {
 				if mediaServerHandler.GetSubtitleCacheRegexp() != nil {
-					logging.Infof("字幕缓存中间件已启用, TTL: %s", config.Cache.SubtitleTTL.String())
-					handlers = append(handlers, middleware.SubtitleCache(config.Cache.SubtitleTTL, mediaServerHandler.GetSubtitleCacheRegexp()))
+					logging.Infof("字幕缓存中间件已启用, TTL: %s", config.Cache.Subtitle.TTL.String())
+					handlers = append(handlers, middleware.SubtitleCache(config.Cache.Subtitle.TTL, config.Cache.Subtitle.Size, mediaServerHandler.GetSubtitleCacheRegexp()))
 				} else {
 					logging.Warningf("媒体服务器 %s 不支持字幕缓存, 未添加字幕缓存中间件", config.MediaServer.Type.String())
 				}
 			} else {
-				logging.Infof("字幕缓存中间件未启用, TTL: %s", config.Cache.SubtitleTTL.String())
+				logging.Infof("字幕缓存中间件未启用, TTL: %s", config.Cache.Subtitle.TTL.String())
 			}
 		}
 	} else {

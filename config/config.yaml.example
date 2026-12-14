@@ -20,10 +20,18 @@ log:                                        # 日志设定
 # 如果你不清楚你在做什么，建议保持默认设置
 cache:                                        # 缓存相关设置
   enable: true                                # 是否启用 HTTPStrm 重定向内存缓存
-  http_strm_ttl: 1m                           # 重定向缓存有效期（当启用 http_strm 中的 final_url 配置项时才生效）
-  alist_api_ttl: 10m                          # Alist API 缓存有效期
-  image_ttl: 10m                              # 图片缓存有效时间
-  subtitle_ttl: 2h                            # 字幕缓存有效时间
+  http_strm:                                  # HTTPStrm 重定向缓存（当启用 http_strm 中的 final_url 配置项时才生效）
+    ttl: 1m                                   # 有效期
+    size: 64                                  # 容量上限（单位 MB，为 0 时使用默认值 64）
+  alist_api:                                  # Alist API 缓存
+    ttl: 10m                                  # 有效期
+    size: 64                                  # 容量上限（单位 MB，为 0 时使用默认值 64）
+  image:                                      # 图片缓存
+    ttl: 10m                                  # 有效期
+    size: 64                                  # 容量上限（单位 MB，为 0 时使用默认值 64）
+  subtitle:                                   # 字幕缓存
+    ttl: 2h                                   # 有效期
+    size: 64                                  # 容量上限（单位 MB，为 0 时使用默认值 64）
 
 web:                                        # Web 页面修改相关设置（FNTV 不支持）
   enable: false                             # 总开关

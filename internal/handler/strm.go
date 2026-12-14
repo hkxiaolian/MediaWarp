@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -9,25 +8,24 @@ import (
 	"strings"
 	"time"
 
+	"github.com/AkimioJR/MediaWarp/internal/cache"
 	"github.com/AkimioJR/MediaWarp/internal/config"
 	"github.com/AkimioJR/MediaWarp/internal/logging"
 	"github.com/AkimioJR/MediaWarp/internal/service"
 	"github.com/AkimioJR/MediaWarp/internal/service/alist"
-
-	"github.com/allegro/bigcache/v3"
 )
 
 type StrmHandlerFunc func(content string, ua string) string
 
 func getHTTPStrmHandler() (StrmHandlerFunc, error) {
-	var cache *bigcache.BigCache
-	if config.Cache.Enable && config.Cache.HTTPStrmTTL > 0 && config.HTTPStrm.FinalURL {
+	var urlCache *cache.Cache
+	if config.Cache.Enable && config.Cache.HTTPStrm.TTL > 0 && config.HTTPStrm.FinalURL {
 		var err error
-		cache, err = bigcache.New(context.Background(), bigcache.DefaultConfig(config.Cache.HTTPStrmTTL))
+		urlCache, err = cache.New(config.Cache.HTTPStrm.TTL, config.Cache.HTTPStrm.Size)
 		if err != nil {
 			return nil, fmt.Errorf("创建 HTTPStrm 缓存失败: %w", err)
 		}
-		logging.Info("启用 HTTPStrm 缓存，TTL: ", config.Cache.HTTPStrmTTL)
+		logging.Info("启用 HTTPStrm 缓存，TTL: ", config.Cache.HTTPStrm.TTL)
 	}
 
 	client := &http.Client{ // 创建自定义HTTP客户端配置
@@ -39,8 +37,8 @@ func getHTTPStrmHandler() (StrmHandlerFunc, error) {
 	}
 	return func(content string, ua string) string {
 		if config.HTTPStrm.FinalURL {
-			if cache != nil {
-				if cachedURL, err := cache.Get(content); err == nil {
+			if urlCache != nil {
+				if cachedURL, err := urlCache.Get(content); err == nil {
 					logging.Infof("HTTPStrm 重定向至: %s (缓存)", string(cachedURL))
 					return string(cachedURL)
 				}
@@ -53,8 +51,8 @@ func getHTTPStrmHandler() (StrmHandlerFunc, error) {
 			} else {
 				logging.Info("HTTPStrm 重定向至: ", finalURL)
 			}
-			if cache != nil {
-				if err := cache.Set(content, []byte(finalURL)); err != nil {
+			if urlCache != nil {
+				if _, err := urlCache.Set(content, []byte(finalURL)); err != nil {
 					logging.Warning("缓存 HTTPStrm URL 失败: ", err)
 				} else {
 					logging.Debug("缓存 HTTPStrm URL 成功")

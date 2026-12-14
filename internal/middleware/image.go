@@ -1,18 +1,18 @@
 package middleware
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"regexp"
 	"time"
 
-	"github.com/allegro/bigcache/v3"
+	"github.com/AkimioJR/MediaWarp/internal/cache"
+
 	"github.com/gin-gonic/gin"
 )
 
-func ImageCache(ttl time.Duration, reg *regexp.Regexp) gin.HandlerFunc {
-	cachePool, err := bigcache.New(context.Background(), bigcache.DefaultConfig(ttl))
+func ImageCache(ttl time.Duration, maxSizeMB int, reg *regexp.Regexp) gin.HandlerFunc {
+	cachePool, err := cache.New(ttl, maxSizeMB)
 	if err != nil {
 		panic(fmt.Sprintf("create image cache pool failed: %v", err))
 	}

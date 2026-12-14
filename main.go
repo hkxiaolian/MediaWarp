@@ -64,7 +64,10 @@ func main() {
 		panic("配置初始化失败: " + err.Error())
 	}
 
-	logging.Init()                                                                           // 初始化日志
+	logging.Init() // 初始化日志
+	for _, warning := range config.Warnings {
+		logging.Warning(warning)
+	}
 	logging.Infof("上游媒体服务器类型：%s，服务器地址：%s", config.MediaServer.Type, config.MediaServer.ADDR) // 日志打印
 	service.InitAlistClient()                                                                // 初始化Alist服务器
 	if err := handler.Init(); err != nil {                                                   // 初始化媒体服务器处理器

@@ -29,6 +29,8 @@ var (
 	HTTPStrm     HTTPStrmSetting     // HTTPSTRM设置
 	AlistStrm    AlistStrmSetting    // AlistStrm设置
 	Subtitle     SubtitleSetting     // 字幕设置
+
+	Warnings []string // 加载配置时产生的警告，例如使用了已弃用的配置项
 )
 
 // 获取版本信息
@@ -99,6 +101,7 @@ func Init(path string) error {
 
 // 读取并解析配置文件
 func loadConfig(path string) error {
+	Warnings = nil
 	var s Setting
 	data, err := os.ReadFile(path)
 	if err != nil {
