@@ -2,7 +2,9 @@ package middleware
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"sort"
@@ -19,8 +21,25 @@ type CacheData struct {
 	Body       []byte      // body 响应体
 }
 
-func (c *CacheData) Json() ([]byte, error) {
-	return json.Marshal(c)
+// cacheHeader 是 CacheData 中除响应体以外的部分
+type cacheHeader struct {
+	StatusCode int         `json:"status_code"`
+	Header     http.Header `json:"header"`
+}
+
+// Encode 把状态码、响应头和响应体编码成一个字节切片。
+//
+// 响应体按原始字节接在头部之后，不经过 JSON 编码，避免 base64 带来的约三分之一的体积膨胀
+func (c *CacheData) Encode() ([]byte, error) {
+	header, err := json.Marshal(cacheHeader{StatusCode: c.StatusCode, Header: c.Header})
+	if err != nil {
+		return nil, err
+	}
+	data := make([]byte, binary.MaxVarintLen64+len(header)+len(c.Body))
+	offset := binary.PutUvarint(data, uint64(len(header)))
+	offset += copy(data[offset:], header)
+	offset += copy(data[offset:], c.Body)
+	return data[:offset], nil
 }
 
 func (c *CacheData) WriteResponse(ctx *gin.Context) {
@@ -33,30 +52,52 @@ func (c *CacheData) WriteResponse(ctx *gin.Context) {
 	ctx.Writer.Write(c.Body) // 设置响应体
 }
 
+// ParseCacheData 解析 Encode 编码的数据
 func ParseCacheData(data []byte) (*CacheData, error) {
-	var cacheData CacheData
-	if err := json.Unmarshal(data, &cacheData); err != nil {
+	headerLength, offset := binary.Uvarint(data)
+	if offset <= 0 || headerLength > uint64(len(data)-offset) {
+		return nil, errors.New("缓存数据不完整")
+	}
+	var header cacheHeader
+	if err := json.Unmarshal(data[offset:offset+int(headerLength)], &header); err != nil {
 		return nil, err
 	}
-	return &cacheData, nil
+	return &CacheData{
+		StatusCode: header.StatusCode,
+		Header:     header.Header,
+		Body:       data[offset+int(headerLength):],
+	}, nil
 }
 
 // 自定义的请求响应器
 //
-// 用于记录缓存数据
+// 在写出响应的同时缓冲响应体，用于记录缓存数据
+//
+// 响应体超过 Limit 后停止缓冲：这样的响应不会被缓存，没有必要继续占用内存
 type WriterWarp struct {
 	gin.ResponseWriter
-	Body bytes.Buffer
+	Body  bytes.Buffer
+	Limit int // 最多缓冲的响应体字节数
+
+	dropped bool // 响应体已超过 Limit
 }
 
 var _ gin.ResponseWriter = (*WriterWarp)(nil)
 
 func (w *WriterWarp) Write(data []byte) (int, error) {
-	w.Body.Write(data)
+	if w.Body.Len()+len(data) > w.Limit {
+		w.dropped = true
+	}
+	if !w.dropped {
+		w.Body.Write(data)
+	}
 	return w.ResponseWriter.Write(data)
 }
 
-var _ gin.ResponseWriter = (*WriterWarp)(nil)
+// WriteString 同样经过缓冲，否则以字符串写出的响应体不会被记录
+func (w *WriterWarp) WriteString(s string) (int, error) {
+	return w.Write([]byte(s))
+}
 
 // 计算Key时忽略的查询参数
 var CacheKeyIgnoreQuery = []string{
@@ -157,7 +198,7 @@ func getCacheBaseFunc(cachePool *cache.Cache, cacheName string, reg string) gin.
 
 		writer := &WriterWarp{
 			ResponseWriter: ctx.Writer,
-			Body:           bytes.Buffer{},
+			Limit:          cachePool.MaxEntrySize(),
 		}
 		ctx.Writer = writer
 
@@ -165,19 +206,29 @@ func getCacheBaseFunc(cachePool *cache.Cache, cacheName string, reg string) gin.
 
 		code := ctx.Writer.Status()
 		if code >= http.StatusOK && code < http.StatusMultipleChoices { // 响应是2xx的成功响应，更新缓存记录
+			if writer.dropped {
+				logging.AccessDebugf(ctx, "响应体超过 %d 字节, 不进行 %s 缓存", writer.Limit, cacheName)
+				return
+			}
 			cacheData := &CacheData{ // 创建缓存数据
 				StatusCode: code, //ctx.Request.Response.StatusCode,
 				Header:     ctx.Writer.Header().Clone(),
 				Body:       writer.Body.Bytes(),
 			}
 
-			if cacheByte, err := cacheData.Json(); err == nil {
-				stored, err := cachePool.Set(cacheKey, cacheByte)
-				if err != nil {
-					logging.AccessWarningf(ctx, "写入 %s 缓存失败: %v", cacheName, err)
-				} else if stored {
-					logging.AccessDebugf(ctx, "写入 %s 缓存成功", cacheName)
-				}
+			cacheByte, err := cacheData.Encode()
+			if err != nil {
+				logging.AccessWarningf(ctx, "编码 %s 缓存失败: %v", cacheName, err)
+				return
+			}
+			stored, err := cachePool.Set(cacheKey, cacheByte)
+			switch {
+			case err != nil:
+				logging.AccessWarningf(ctx, "写入 %s 缓存失败: %v", cacheName, err)
+			case !stored:
+				logging.AccessDebugf(ctx, "缓存数据 %d 字节超过单条上限 %d 字节, 不进行 %s 缓存", len(cacheKey)+len(cacheByte), cachePool.MaxEntrySize(), cacheName)
+			default:
+				logging.AccessDebugf(ctx, "写入 %s 缓存成功", cacheName)
 			}
 		} else {
 			logging.AccessDebugf(ctx, "响应码为: %d, 不进行 %s 缓存", code, cacheName)
