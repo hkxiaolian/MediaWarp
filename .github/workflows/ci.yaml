@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: false
@@ -67,7 +67,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: true
@@ -141,7 +141,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7 # v5 只读 go 指令，不读 toolchain 指令；v6 起优先使用 toolchain 指令
         with:
           go-version-file: go.mod
           cache: true
@@ -154,7 +154,9 @@ jobs:
 
           tool_dir="${RUNNER_TEMP}/go-tools"
           mkdir -p "${tool_dir}"
+          # govulncheck 用安装时的 Go 构建自身，并用同一版本解析标准库，必须与 toolchain 指令一致
           GOBIN="${tool_dir}" go install golang.org/x/vuln/cmd/govulncheck@latest
+          go version -m "${tool_dir}/govulncheck" | head -n 1 # 记录构建 govulncheck 所用的 Go 版本
           echo "${tool_dir}" >> "${GITHUB_PATH}"
 
       - name: Scan all Go modules
