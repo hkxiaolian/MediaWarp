@@ -88,6 +88,19 @@ func ListenAddr() string {
 	return fmt.Sprintf(":%d", Port)
 }
 
+// UnmarshalYAML 解析配置，并兼容旧版写法的键名
+func (s *Setting) UnmarshalYAML(value *yaml.Node) error {
+	// 定义一个同名结构的别名类型，避免解码时递归调用本方法
+	type setting Setting
+
+	var raw setting
+	if err := value.Decode(&raw); err != nil {
+		return err
+	}
+	*s = Setting(raw)
+	return s.applyLegacyClientFilter(value)
+}
+
 // 初始化configManager
 func Init(path string) error {
 	if err := loadConfig(path); err != nil {
