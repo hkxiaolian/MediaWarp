@@ -27,7 +27,7 @@ type OthersRegexps struct {
 
 var EmbyRegexp = &EmbyRegexps{
 	Router: RouterRegexps{
-		VideosHandler:        regexp.MustCompile(`(?i)^(/emby)?/Videos/\d+/(stream|original)(\.\w+)?$`),
+		VideosHandler:        regexp.MustCompile(`(?i)^(/emby)?/(Videos|Audio)/\d+/(stream|original)(\.\w+)?$`), // 视频与音频流处理接口
 		ModifyBaseHtmlPlayer: regexp.MustCompile(`(?i)^/web/modules/htmlvideoplayer/basehtmlplayer.js$`),
 		ModifyIndex:          regexp.MustCompile(`^/web/index.html$`),
 		ModifyPlaybackInfo:   regexp.MustCompile(`(?i)^(/emby)?/Items/\d+/PlaybackInfo$`),
@@ -58,7 +58,7 @@ type JellyfinRegexps struct {
 
 var JellyfinRegexp = &JellyfinRegexps{
 	Router: JellyfinRouterRegexps{
-		VideosHandler:      regexp.MustCompile(`/Videos/[\w-]+/(stream|original)(\.\w+)?$`), // /Videos/813a630bcf9c3f693a2ec8c498f868d2/stream /Videos/205953b114bb8c9dc2c7ba7e44b8024c/stream.mp4
+		VideosHandler:      regexp.MustCompile(`(?i)/(Videos|Audio)/[\w-]+/(stream|original)(\.\w+)?$`), // /Videos/813a630bcf9c3f693a2ec8c498f868d2/stream /Audio/205953b114bb8c9dc2c7ba7e44b8024c/stream.mp3
 		ModifyIndex:        regexp.MustCompile(`^/web/$`),
 		ModifyPlaybackInfo: regexp.MustCompile(`^/Items/\w+/PlaybackInfo$`),
 		ModifySubtitles:    regexp.MustCompile(`/Videos/\d+/\w+/subtitles$`),
