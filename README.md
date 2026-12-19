@@ -1,3 +1,5 @@
+> **Fork 说明（2026-12-19）**：上游 AkimioJR/MediaWarp 仓库已不可访问（404），本 fork 保留上游代码并合入 Audio strm 直链重定向修复（/Audio/ 路由 + 未匹配 MediaSource 兜底转发），非官方续作。原作者 AkimioJR，许可证见 LICENSE（改版 AGPL-3.0，禁商用）。使用 MediaWarp 接音乐 Emby 时，`http_strm.prefix_list` 须包含音乐 strm 前缀（如 `/media/smartstrm`），否则 Audio 只兜底转发不 302。
+
 [prs]: https://github.com/AkimioJR/MediaWarp
 [prs-badge]: https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square
 [issues]: https://github.com/AkimioJR/MediaWarp/issues/new
