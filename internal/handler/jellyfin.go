@@ -195,7 +195,7 @@ func (handler *JellyfinHandler) VideosHandler(ctx *gin.Context) {
 		return
 	}
 
-	mediaSourceID := ctx.Query("mediasourceid")
+	mediaSourceID := getQueryValueCaseInsensitive(ctx.Request.URL.Query(), "mediasourceid") // 兼容 mediasourceid / MediaSourceId 等大小写写法
 	logging.Debugf("请求 ItemsServiceQueryItem：%s", mediaSourceID)
 	itemResponse, err := handler.client.ItemsServiceQueryItem(mediaSourceID, 1, "Path,MediaSources") // 查询 item 需要去除前缀仅保留数字部分
 	if err != nil {
@@ -251,6 +251,12 @@ func (handler *JellyfinHandler) VideosHandler(ctx *gin.Context) {
 				return
 			}
 		}
+	}
+	// 未匹配到 MediaSource，或 HTTPStrm 的 Protocol 非 HTTP：
+	// 兜底转发上游，避免返回空响应吞掉普通音视频请求
+	if !ctx.Writer.Written() {
+		logging.Debugf("未匹配到可重定向的 MediaSource，转发至上游服务器，mediaSourceID: %s", mediaSourceID)
+		handler.ReverseProxy(ctx.Writer, ctx.Request)
 	}
 }
 

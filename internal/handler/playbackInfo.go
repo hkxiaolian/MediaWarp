@@ -13,6 +13,16 @@ import (
 	"github.com/AkimioJR/MediaWarp/utils"
 )
 
+// streamPathSegment 根据上游原始直链判断流路径段：音频为 Audio，其余为 Videos。
+// 保持与上游一致，避免把音频直链改写成 /Videos/ 后客户端行为不一致。
+func streamPathSegment(directStreamURL string) string {
+	lower := strings.ToLower(directStreamURL)
+	if strings.Contains(lower, "/audio/") {
+		return "Audio"
+	}
+	return "Videos"
+}
+
 func processHTTPStrmPlaybackInfo(jsonChain *utils.JsonChain, bsePath string, itemId string, id string, directStreamURL *string) {
 	startTime := time.Now()
 	defer func() {
@@ -50,7 +60,7 @@ func processHTTPStrmPlaybackInfo(jsonChain *utils.JsonChain, bsePath string, ite
 		if err != nil {
 			logging.Warning("解析API键值对失败：", err)
 		}
-		directStreamURL := fmt.Sprintf("/Videos/%s/stream?MediaSourceId=%s&Static=true&%s", itemId, id, apikeypair)
+		directStreamURL := fmt.Sprintf("/%s/%s/stream?MediaSourceId=%s&Static=true&%s", streamPathSegment(*directStreamURL), itemId, id, apikeypair)
 		jsonChain.Set(
 			bsePath+"DirectStreamUrl",
 			directStreamURL,
@@ -109,7 +119,7 @@ func processAlistStrmPlaybackInfo(jsonChain *utils.JsonChain, bsePath string, it
 		if err != nil {
 			logging.Warning("解析API键值对失败：", err)
 		}
-		directStreamURL := fmt.Sprintf("/Videos/%s/stream?MediaSourceId=%s&Static=true&%s", itemId, id, apikeypair)
+		directStreamURL := fmt.Sprintf("/%s/%s/stream?MediaSourceId=%s&Static=true&%s", streamPathSegment(*directStreamURL), itemId, id, apikeypair)
 		jsonChain.Set(
 			bsePath+"DirectStreamUrl",
 			directStreamURL,

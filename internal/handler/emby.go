@@ -249,7 +249,7 @@ func (handler *EmbyHandler) VideosHandler(ctx *gin.Context) {
 
 	// EmbyServer <= 4.8 ====> mediaSourceID = 343121
 	// EmbyServer >= 4.9 ====> mediaSourceID = mediasource_31
-	mediaSourceID := ctx.Query("mediasourceid")
+	mediaSourceID := getQueryValueCaseInsensitive(ctx.Request.URL.Query(), "mediasourceid") // 兼容 mediasourceid / MediaSourceId 等大小写写法
 
 	logging.Debugf("请求 ItemsServiceQueryItem：%s", mediaSourceID)
 	mediaSourceID_without_prefix := strings.Replace(mediaSourceID, "mediasource_", "", 1)
@@ -311,6 +311,12 @@ func (handler *EmbyHandler) VideosHandler(ctx *gin.Context) {
 				return
 			}
 		}
+	}
+	// 未匹配到 MediaSource，或 HTTPStrm 的 Protocol 非 HTTP：
+	// 兜底转发上游，避免返回空响应吞掉普通音视频请求
+	if !ctx.Writer.Written() {
+		logging.Debugf("未匹配到可重定向的 MediaSource，转发至上游服务器，mediaSourceID: %s", mediaSourceID)
+		handler.ReverseProxy(ctx.Writer, ctx.Request)
 	}
 }
 
