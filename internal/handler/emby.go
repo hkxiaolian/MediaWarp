@@ -250,6 +250,10 @@ func (handler *EmbyHandler) VideosHandler(ctx *gin.Context) {
 	// EmbyServer <= 4.8 ====> mediaSourceID = 343121
 	// EmbyServer >= 4.9 ====> mediaSourceID = mediasource_31
 	mediaSourceID := getQueryValueCaseInsensitive(ctx.Request.URL.Query(), "mediasourceid") // 兼容 mediasourceid / MediaSourceId 等大小写写法
+	if mediaSourceID == "" {
+		// 部分客户端不带 MediaSourceId，用路径中的条目 ID 作为默认源匹配
+		mediaSourceID = itemIDFromStreamPath(orginalPath)
+	}
 
 	logging.Debugf("请求 ItemsServiceQueryItem：%s", mediaSourceID)
 	mediaSourceID_without_prefix := strings.Replace(mediaSourceID, "mediasource_", "", 1)

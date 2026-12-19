@@ -7,6 +7,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"reflect"
+	"regexp"
 	"runtime"
 	"runtime/debug"
 	"strings"
@@ -59,6 +60,20 @@ func responseModifyCreater(rewrite func(*httputil.ProxyRequest), modifyResponseF
 // 不区分大小写地获取查询参数值
 //
 // 从 url.Values 中查找指定键名的值，忽略大小写
+
+// itemIDFromStreamPath 从 /Videos/{id}/stream 或 /Audio/{id}/stream 路径提取条目 ID。
+// 部分客户端（如音乐客户端）请求流时不带 MediaSourceId 参数，此时用路径中的
+// 条目 ID 作为默认 MediaSource 匹配（Emby 4.9 源 ID 为 mediasource_{条目ID}）。
+var streamPathItemIDReg = regexp.MustCompile(`(?i)^(/emby)?/(?:Videos|Audio)/([\w-]+)/(?:stream|original)(?:\.\w+)?$`)
+
+func itemIDFromStreamPath(path string) string {
+	m := streamPathItemIDReg.FindStringSubmatch(path)
+	if len(m) == 3 {
+		return m[2]
+	}
+	return ""
+}
+
 func getQueryValueCaseInsensitive(query url.Values, key string) string {
 	keyLower := strings.ToLower(key)
 	for k, v := range query {

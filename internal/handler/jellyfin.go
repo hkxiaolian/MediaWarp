@@ -196,6 +196,9 @@ func (handler *JellyfinHandler) VideosHandler(ctx *gin.Context) {
 	}
 
 	mediaSourceID := getQueryValueCaseInsensitive(ctx.Request.URL.Query(), "mediasourceid") // 兼容 mediasourceid / MediaSourceId 等大小写写法
+	if mediaSourceID == "" {
+		mediaSourceID = itemIDFromStreamPath(ctx.Request.URL.Path)
+	}
 	logging.Debugf("请求 ItemsServiceQueryItem：%s", mediaSourceID)
 	itemResponse, err := handler.client.ItemsServiceQueryItem(mediaSourceID, 1, "Path,MediaSources") // 查询 item 需要去除前缀仅保留数字部分
 	if err != nil {
