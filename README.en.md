@@ -1,6 +1,6 @@
-# MediaWarp (fork)
+# MediaWarp (personal patch fork)
 
-> **Fork notice (2026-12-19)**: The upstream repository AkimioJR/MediaWarp became inaccessible (404). This fork preserves the upstream code and merges an Audio strm direct-link fix. It is an unofficial continuation. Original author: AkimioJR. License: see LICENSE (modified AGPL-3.0, non-commercial use only).
+> **Fork notice (updated 2026-12-23)**: The official repository is https://github.com/AkimioJR/MediaWarp by the original author AkimioJR. This fork is only a personal patch for my own use: on 2026-12-16 the upstream repository became inaccessible (404; later confirmed to be an issue with the author's GitHub account, not a deletion — the author has filed a ticket with GitHub), so I kept a copy to preserve the code and merged an Audio strm direct-link fix. This is not an official release and not a continuation of the project; please use the official version once upstream is back. License: see LICENSE (modified AGPL-3.0, non-commercial use only).
 
 MediaWarp is a reverse proxy placed in front of EmbyServer / Jellyfin / FN-TV. It rewrites media server responses to enable special features, most importantly **302 redirects for HTTP strm files** so playback traffic goes directly from the client to the cloud-drive CDN instead of relaying through your NAS.
 
